@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Adivina Ya</title>
+<style>
+:root{
+  --bg:#130f29;--card:#241d4a;--card2:#2f2660;--txt:#fff;--muted:#bdb6e3;
+  --ok:#17b866;--pass:#ff8a1f;--warn:#ff3456;--acc:#8a6bff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit}
+.screen{position:fixed;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* ---------- Menú ---------- */
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px 8px;gap:12px}
+h1{font-size:28px;font-weight:900;letter-spacing:.5px}
+h1 span{color:var(--acc)}
+h2{font-size:22px;font-weight:800}
+.sub{color:var(--muted);font-size:14px}
+.iconbtn{background:var(--card);border:0;color:#fff;font-size:17px;font-weight:700;border-radius:14px;padding:10px 16px;display:flex;align-items:center;gap:8px}
+.grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:6px 20px 24px;align-content:start}
+.cat{border:0;border-radius:18px;padding:14px 10px;color:#fff;font-weight:800;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:112px;box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s}
+.cat:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.cat .em{font-size:38px;line-height:1.1}
+.cat small{font-weight:600;opacity:.85;font-size:12px}
+
+/* ---------- Ajustes ---------- */
+.scroll{flex:1;overflow-y:auto;padding:4px 20px 30px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:700px){.cols{grid-template-columns:1fr}}
+.box{background:var(--card);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row label{font-weight:700}
+.big{font-size:26px;font-weight:900;color:var(--acc);min-width:84px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font-weight:700;padding:8px 6px;border-radius:9px;font-size:14px}
+.seg button.sel{background:var(--acc);color:#fff}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#4a4373;border-radius:30px;transition:.2s}
+.sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+span{background:var(--ok)}
+.sw input:checked+span:before{transform:translateX(22px)}
+.meter{height:14px;background:var(--bg);border-radius:8px;position:relative;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;width:6px;background:#fff;border-radius:3px;left:50%;transition:left .05s}
+.meter .zd{position:absolute;top:0;bottom:0;left:0;background:rgba(255,138,31,.35)}
+.meter .zu{position:absolute;top:0;bottom:0;right:0;background:rgba(23,184,102,.35)}
+#sensorState{font-weight:800}
+.field{width:100%;background:var(--bg);color:#fff;border:2px solid #3b3370;border-radius:12px;padding:10px 12px;font-size:15px}
+textarea.field{min-height:96px;resize:vertical}
+.btn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:16px;color:#fff;background:var(--acc)}
+.btn.ghost{background:var(--card2)}
+.btn.danger{background:#5a2036;color:#ffb3c1;padding:6px 12px;font-size:13px}
+.mine{display:flex;flex-direction:column;gap:8px}
+.mine .item{display:flex;align-items:center;justify-content:space-between;background:var(--bg);border-radius:12px;padding:8px 12px}
+.hint{color:var(--muted);font-size:13px;line-height:1.35}
+
+/* ---------- Listo / cuenta regresiva ---------- */
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px}
+.phone{font-size:70px}
+#countNum{font-size:min(55vh,40vw);font-weight:900;line-height:1}
+
+/* ---------- Juego ---------- */
+#play{background:var(--bg);transition:background .25s}
+#play .top{display:flex;align-items:center;justify-content:space-between;padding:10px 22px 0;font-weight:800}
+#timer{font-size:34px;font-variant-numeric:tabular-nums;min-width:110px}
+#score{font-size:24px;min-width:110px;text-align:right}
+#catName{font-size:17px;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+#wordBox{flex:1;display:flex;align-items:center;justify-content:center;padding:0 4vw;overflow:hidden}
+#word{font-weight:900;text-align:center;line-height:1.05;width:100%;max-height:100%;overflow:hidden;overflow-wrap:normal;word-break:normal;text-transform:uppercase}
+#play .bottom{text-align:center;color:var(--muted);font-size:14px;padding:0 0 12px;font-weight:600}
+#play.tense{animation:pulse 1s infinite}
+#play.tense #timer{color:var(--warn)}
+@keyframes pulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,52,86,.0)}50%{box-shadow:inset 0 0 0 14px rgba(255,52,86,.55)}}
+#flash{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:min(22vh,12vw);font-weight:900;z-index:20;text-align:center}
+#flash.ok{display:flex;background:var(--ok)}
+#flash.pass{display:flex;background:var(--pass)}
+#flash.end{display:flex;background:var(--warn)}
+.tapzone{position:fixed;top:70px;bottom:40px;width:22%;border:0;color:#fff;font-weight:900;font-size:18px;opacity:.55;z-index:5;display:none}
+.tapzone.l{left:0;background:linear-gradient(90deg,rgba(255,138,31,.35),transparent);border-radius:0 30px 30px 0}
+.tapzone.r{right:0;background:linear-gradient(270deg,rgba(23,184,102,.35),transparent);border-radius:30px 0 0 30px}
+.taps .tapzone{display:block}
+#pauseLayer{position:fixed;inset:0;background:rgba(10,8,24,.92);display:none;z-index:30;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#pauseLayer.on{display:flex}
+
+/* ---------- Resultados ---------- */
+#results .center{justify-content:flex-start;padding-top:14px;overflow-y:auto}
+#finalScore{font-size:74px;font-weight:900;line-height:1;color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:900px}
+.chip{padding:8px 14px;border-radius:30px;font-weight:700;font-size:16px}
+.chip.ok{background:rgba(23,184,102,.22);color:#7cf0b0}
+.chip.pass{background:rgba(255,138,31,.16);color:#ffc28d;text-decoration:line-through;text-decoration-thickness:1px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- ============ MENÚ ============ -->
+<section class="screen on" id="menu">
+  <header>
+    <h1>Adivina <span>Ya</span></h1>
+    <button class="iconbtn" id="btnSettings">⚙️ Configuración</button>
+  </header>
+  <div class="grid" id="catGrid"></div>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section class="screen" id="settings">
+  <header>
+    <h2>⚙️ Configuración</h2>
+    <button class="iconbtn" id="btnBack">← Volver</button>
+  </header>
+  <div class="scroll">
+    <div class="cols">
+      <div class="box">
+        <div class="row"><label>Tiempo por ronda</label><div class="big" id="durLbl">1:00</div></div>
+        <input type="range" id="dur" min="30" max="300" step="15">
+        <div class="hint">El sonido de suspenso empieza cuando faltan 15 segundos.</div>
+
+        <div class="row"><label>Sonido de suspenso (últimos 15 s)</label><label class="sw"><input type="checkbox" id="optSuspense"><span></span></label></div>
+        <div class="row"><label>Sonidos de acierto / paso</label><label class="sw"><input type="checkbox" id="optSounds"><span></span></label></div>
+        <div class="row"><label>Vibración</label><label class="sw"><input type="checkbox" id="optVibe"><span></span></label></div>
+        <div class="row"><label>Botones táctiles (además de inclinar)</label><label class="sw"><input type="checkbox" id="optTaps"><span></span></label></div>
+      </div>
+
+      <div class="box">
+        <label>Sensibilidad de la inclinación</label>
+        <div class="seg" id="sensSeg">
+          <button data-v="alta">Alta</button><button data-v="media">Media</button><button data-v="baja">Baja</button>
+        </div>
+        <div class="hint">Prueba del sensor: pon el teléfono en la frente e inclínalo.</div>
+        <div class="meter"><div class="zd" id="zd"></div><div class="zu" id="zu"></div><i id="zNeedle"></i></div>
+        <div class="row"><span class="hint">Pantalla al suelo = pasar</span><span id="sensorState">—</span><span class="hint">Pantalla al techo = acierto</span></div>
+      </div>
+
+      <div class="box" style="grid-column:1/-1">
+        <label>Mis categorías</label>
+        <div class="mine" id="mineList"></div>
+        <input class="field" id="newName" placeholder="Nombre de la categoría (ej. Mi salón 1°B)" maxlength="30">
+        <textarea class="field" id="newWords" placeholder="Escribe las palabras, una por línea o separadas por comas"></textarea>
+        <div class="row">
+          <span class="hint" id="newMsg">Necesita al menos 5 palabras.</span>
+          <button class="btn" id="btnAddCat">➕ Guardar categoría</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LISTO ============ -->
+<section class="screen" id="ready">
+  <div class="center">
+    <div class="phone">📱🙆</div>
+    <h2 id="readyCat">Categoría</h2>
+    <div class="sub" style="font-size:18px;max-width:640px">Pon el teléfono en tu frente con la pantalla hacia tus amigos.<br>
+      <b style="color:#7cf0b0">Pantalla hacia el techo = ¡acierto!</b> · <b style="color:#ffc28d">Pantalla hacia el suelo = pasar</b></div>
+    <div class="actions">
+      <button class="btn" id="btnGo" style="font-size:20px;padding:14px 30px">¡Empezar!</button>
+      <button class="btn ghost" id="btnReadyBack">Cancelar</button>
+    </div>
+    <div class="hint" id="readyHint"></div>
+  </div>
+</section>
+
+<!-- ============ CUENTA REGRESIVA ============ -->
+<section class="screen" id="count">
+  <div class="center"><div id="countNum">3</div></div>
+</section>
+
+<!-- ============ JUEGO ============ -->
+<section class="screen" id="play">
+  <div class="top"><div id="timer">1:00</div><div id="catName"></div><div id="score">0 ✓</div></div>
+  <div id="wordBox"><div id="word"></div></div>
+  <div class="bottom">Pantalla al techo: acierto &nbsp;·&nbsp; Pantalla al suelo: pasar</div>
+  <button class="tapzone l" id="tapPass">PASAR</button>
+  <button class="tapzone r" id="tapOk">ACIERTO</button>
+</section>
+<div id="flash"></div>
+<div id="pauseLayer">
+  <h2>⏸ Juego en pausa</h2>
+  <div class="actions">
+    <button class="btn" id="btnResume">Continuar</button>
+    <button class="btn ghost" id="btnQuit">Terminar ronda</button>
+  </div>
+</div>
+
+<!-- ============ RESULTADOS ============ -->
+<section class="screen" id="results">
+  <div class="center">
+    <div class="sub" id="resCat"></div>
+    <div id="finalScore">0</div>
+    <div class="sub" id="resSub">aciertos</div>
+    <div class="chips" id="resWords"></div>
+    <div class="actions">
+      <button class="btn" id="btnAgain">🔁 Jugar otra vez</button>
+      <button class="btn ghost" id="btnMenu">🏠 Menú</button>
+    </div>
+  </div>
+</section>
+
+<script>
+"use strict";
+/* =====================================================================
+   CATEGORÍAS Y PALABRAS
+   ===================================================================== */
+const BUILTIN = [
+ {id:"animales",name:"Animales",emoji:"🦁",color:"#e2793d",words:["Perro","Gato","León","Elefante","Jirafa","Cocodrilo","Tiburón","Delfín","Pingüino","Mono","Serpiente","Tortuga","Caballo","Vaca","Gallina","Pato","Conejo","Ardilla","Murciélago","Búho","Águila","Loro","Torogoz","Zorro","Lobo","Oso","Canguro","Cebra","Hipopótamo","Rinoceronte","Camello","Pulpo","Cangrejo","Araña","Hormiga","Mariposa","Abeja","Rana","Garrobo","Cusuco","Tacuazín","Venado","Ballena","Medusa","Caracol"]},
+ {id:"comida",name:"Comida típica",emoji:"🫓",color:"#c9443a",words:["Pupusas","Curtido","Yuca frita","Tamales de elote","Tamales de gallina","Atol de elote","Atol shuco","Horchata","Quesadilla","Semita","Marquesote","Riguas","Pastelitos","Empanadas de plátano","Nuégados","Panes con pollo","Sopa de pata","Sopa de gallina india","Gallo en chicha","Casamiento","Frijoles molidos","Plátano frito","Elote loco","Mango con alguashte","Chocobanano","Minuta","Ensalada de frutas","Chilate","Torrejas","Salpores","Tortilla","Queso duro","Crema","Chicharrón","Loroco","Sopa de res","Mariscada","Coctel de conchas","Pan francés","Café","Tamal pisque","Cebada","Fresco de chan","Panes rellenos"]},
+ {id:"lugares",name:"Lugares de El Salvador",emoji:"🌋",color:"#2f8f6a",words:["Lago de Coatepeque","Volcán de Izalco","Volcán de San Salvador","El Boquerón","Cerro Verde","Lago de Ilopango","Suchitoto","Ruta de las Flores","Juayúa","Concepción de Ataco","Apaneca","Nahuizalco","Joya de Cerén","Tazumal","San Andrés","El Tunco","Playa El Cuco","Puerto de La Libertad","Surf City","Puerta del Diablo","Planes de Renderos","Catedral Metropolitana","Teatro Nacional","Palacio Nacional","Parque Cuscatlán","Plaza Libertad","Cerro El Pital","La Palma","Perquín","Montecristo","Bahía de Jiquilisco","Golfo de Fonseca","Quezaltepeque","Santa Ana","San Miguel","Chalatenango","Sonsonate","Ahuachapán","Usulután","La Unión","Mercado Central","Estadio Cuscatlán","Biblioteca Nacional"]},
+ {id:"profesiones",name:"Profesiones",emoji:"👩‍⚕️",color:"#3c7bd9",words:["Doctor","Enfermera","Maestro","Bombero","Policía","Piloto","Astronauta","Chef","Panadero","Carpintero","Albañil","Electricista","Fontanero","Mecánico","Abogado","Juez","Dentista","Veterinario","Periodista","Fotógrafo","Cantante","Bailarín","Payaso","Mago","Pintor","Escritor","Programador","Ingeniero","Arquitecto","Agricultor","Pescador","Cartero","Taxista","Motorista de bus","Vendedor","Cajero","Mesero","Barbero","Peluquera","Sastre","Zapatero","Futbolista","Árbitro","Salvavidas","Científico","Detective","Pupusera"]},
+ {id:"deportes",name:"Deportes",emoji:"⚽",color:"#1f9aa8",words:["Fútbol","Baloncesto","Béisbol","Voleibol","Tenis","Ping pong","Natación","Boxeo","Karate","Judo","Lucha libre","Ciclismo","Atletismo","Maratón","Salto largo","Gimnasia","Surf","Patinaje","Esquí","Golf","Bolos","Ajedrez","Billar","Dardos","Escalada","Remo","Esgrima","Tiro con arco","Fútbol playa","Rugby","Hockey","Bádminton","Yoga","Pesas","Paracaidismo","Equitación","Clavados"]},
+ {id:"casa",name:"Objetos de la casa",emoji:"🛋️",color:"#8d5bd6",words:["Refrigeradora","Licuadora","Microondas","Cocina","Comal","Olla","Sartén","Cuchara","Tenedor","Cuchillo","Plato","Vaso","Taza","Escoba","Trapeador","Cubeta","Lavadora","Plancha","Ventilador","Televisor","Control remoto","Sofá","Cama","Almohada","Hamaca","Espejo","Reloj","Lámpara","Cortina","Alfombra","Llave","Candado","Sombrilla","Cepillo de dientes","Peine","Toalla","Jabón","Inodoro","Regadera","Teléfono","Cargador","Silla","Mesa","Ropero","Basurero"]},
+ {id:"musica",name:"Instrumentos y música",emoji:"🎺",color:"#d6a12e",words:["Guitarra","Piano","Batería","Bajo","Violín","Trompeta","Saxofón","Trombón","Clarinete","Flauta","Acordeón","Marimba","Maracas","Güiro","Timbal","Congas","Bongó","Tambor","Arpa","Teclado","Micrófono","Bocina","Orquesta","Director de orquesta","Cumbia","Salsa","Merengue","Bachata","Reguetón","Rock","Mariachi","Serenata","Karaoke","Partitura","Audífonos","Concierto","Escenario","Cantante","Coro","Baile"]},
+ {id:"acciones",name:"Acciones (mímica)",emoji:"🤸",color:"#d64f8f",words:["Nadar","Bailar","Cocinar","Dormir","Bostezar","Estornudar","Llorar","Reír","Correr","Saltar la cuerda","Manejar","Volar","Pescar","Barrer","Planchar","Lavar platos","Cepillarse los dientes","Peinarse","Maquillarse","Afeitarse","Tomar una foto","Escribir","Leer","Cantar","Aplaudir","Silbar","Gritar","Abrazar","Besar la mano","Saludar","Rezar","Escalar","Remar","Patear","Lanzar","Atrapar","Esconderse","Caminar como robot","Hacer pupusas","Tocar guitarra","Tomar café","Comer elote","Hablar por teléfono"]},
+ {id:"escuela",name:"La escuela",emoji:"🏫",color:"#4a9b3f",words:["Pizarra","Plumón","Borrador","Cuaderno","Lápiz","Sacapuntas","Regla","Compás","Calculadora","Mochila","Uniforme","Recreo","Examen","Tarea","Director","Maestro","Conserje","Biblioteca","Laboratorio","Cancha","Cafetín","Lista de asistencia","Libreta de notas","Graduación","Acto cívico","Bandera","Himno nacional","Diploma","Pupitre","Mapa","Globo terráqueo","Diccionario","Matemática","Lenguaje","Ciencias","Educación física","Inglés","Laptop","Proyector","Timbre","Reunión de padres"]},
+ {id:"peliculas",name:"Películas",emoji:"🎬",color:"#5866d8",words:["Titanic","El Rey León","Toy Story","Shrek","Coco","Frozen","Jurassic Park","Harry Potter","Avengers","Buscando a Nemo","Rápidos y furiosos","Spider-Man","Batman","Star Wars","Los Increíbles","Up","Cars","Mi villano favorito","Intensamente","Encanto","Moana","Aladdín","La Sirenita","Rocky","Mi pobre angelito","Volver al futuro","E.T.","Tiburón","Avatar","Minions","Kung Fu Panda","Madagascar","La era de hielo","Ratatouille","Monsters Inc.","Godzilla","King Kong","Piratas del Caribe","El Señor de los Anillos","Superman","Transformers","Cenicienta"]},
+ {id:"futbol",name:"Fútbol",emoji:"🏟️",color:"#2b6e4f",words:["Gol","Penal","Tiro libre","Saque de esquina","Fuera de lugar","Tarjeta roja","Tarjeta amarilla","Portero","Defensa","Delantero","Capitán","Árbitro","Silbato","Balón","Portería","Estadio","Afición","Barra","Ola","Chilena","Cabezazo","Autogol","Medio tiempo","Tiempo extra","Copa del Mundo","Champions League","Clásico","Mundialito","Camiseta","Tachones","Espinilleras","Vestidor","Entrenador","Cambio","VAR","Hat-trick","Selecta","Celebración","Barrida"]},
+ {id:"objetos",name:"Cosas variadas",emoji:"🎒",color:"#a0522d",words:["Bicicleta","Avión","Helicóptero","Barco","Submarino","Tren","Moto","Pickup","Bus","Cohete","Paraguas","Lentes","Sombrero","Corbata","Zapatos","Reloj de pulsera","Anillo","Collar","Billetera","Cámara","Linterna","Martillo","Tijeras","Guitarra eléctrica","Piñata","Pastel de cumpleaños","Vela","Globo","Regalo","Árbol de Navidad","Cohetes de vara","Volcancito","Mapa del tesoro","Corona","Varita mágica","Escalera","Carretilla","Tienda de campaña","Telescopio","Imán"]}
+];
+
+/* =====================================================================
+   AJUSTES (se guardan en el teléfono)
+   ===================================================================== */
+const DEFAULTS = {duration:60, suspense:true, sounds:true, vibe:true, taps:false, sens:"media", custom:[]};
+let S = loadSettings();
+function loadSettings(){
+  try{ const s = JSON.parse(localStorage.getItem("adivinaYa.settings")||"{}"); return Object.assign({}, DEFAULTS, s); }
+  catch(e){ return Object.assign({}, DEFAULTS); }
+}
+function saveSettings(){ try{ localStorage.setItem("adivinaYa.settings", JSON.stringify(S)); }catch(e){} }
+const CUSTOM_COLORS = ["#7a4fd0","#d0569b","#2a8fb8","#c77b2a","#3f9b6a","#b84444"];
+function allCategories(){ return BUILTIN.concat(S.custom); }
+
+/* =====================================================================
+   UTILIDADES DE PANTALLA
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let screen = "menu";
+function show(id){
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id));
+  screen = id;
+}
+function fmt(sec){ sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0"); }
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function vibrate(ms){
+  if(!S.vibe) return;
+  try{
+    if(window.Android && Android.vibrate){
+      // patrón [vibra, pausa, vibra, ...]
+      const p = Array.isArray(ms) ? ms : [ms];
+      let t = 0;
+      p.forEach((d, i) => { if(i % 2 === 0) setTimeout(() => Android.vibrate(d), t); t += d; });
+    } else if(navigator.vibrate) navigator.vibrate(ms);
+  }catch(e){}
+}
+function esc(t){ return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* =====================================================================
+   SONIDOS (generados con Web Audio, no necesitan archivos)
+   ===================================================================== */
+let AC = null, drone = null;
+function audio(){
+  if(!AC){ const C = window.AudioContext || window.webkitAudioContext; if(!C) return null; AC = new C(); }
+  if(AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type="sine", vol=.3, when=0, slideTo=null){
+  const ac = audio(); if(!ac) return;
+  const t = ac.currentTime + when;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+const SND = {
+  correct(){ if(!S.sounds) return; tone(784,.12,"triangle",.4); tone(1175,.22,"triangle",.4,.1); },
+  pass(){ if(!S.sounds) return; tone(330,.28,"sawtooth",.18,0,140); },
+  count(){ tone(620,.15,"square",.18); },
+  go(){ tone(1046,.35,"square",.2); },
+  end(){ tone(220,.9,"sawtooth",.35,0,110); tone(233,.9,"sawtooth",.25,0,116); },
+  // Latido de suspenso: más agudo y fuerte mientras se acaba el tiempo
+  beat(left){
+    const k = 1 - Math.max(0, left)/15;          // 0 → 1
+    tone(70, .16, "sine", .55 + .3*k);            // "lub"
+    tone(60, .18, "sine", .45 + .3*k, .17);       // "dub"
+    tone(900 + 700*k, .05, "square", .06 + .12*k, .02); // tic
+  },
+  tickFast(left){ const k = 1 - Math.max(0,left)/15; tone(1200 + 600*k, .04, "square", .1 + .1*k); },
+  startDrone(){
+    const ac = audio(); if(!ac || drone) return;
+    const g = ac.createGain(); g.gain.value = 0.0001;
+    const o1 = ac.createOscillator(), o2 = ac.createOscillator();
+    o1.type = "sawtooth"; o1.frequency.value = 55;
+    o2.type = "sawtooth"; o2.frequency.value = 55.8;
+    const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 380;
+    o1.connect(f); o2.connect(f); f.connect(g).connect(ac.destination);
+    o1.start(); o2.start();
+    g.gain.exponentialRampToValueAtTime(0.12, ac.currentTime + 2);
+    o1.frequency.linearRampToValueAtTime(82, ac.currentTime + 15);
+    o2.frequency.linearRampToValueAtTime(83, ac.currentTime + 15);
+    f.frequency.linearRampToValueAtTime(900, ac.currentTime + 15);
+    drone = {g, o1, o2, f};
+  },
+  stopDrone(){
+    if(!drone || !AC) { drone = null; return; }
+    const t = AC.currentTime;
+    try{ drone.g.gain.cancelScheduledValues(t); drone.g.gain.setValueAtTime(drone.g.gain.value, t); drone.g.gain.exponentialRampToValueAtTime(0.0001, t + .15);
+         drone.o1.stop(t + .2); drone.o2.stop(t + .2); }catch(e){}
+    drone = null;
+  },
+  pauseDrone(){ if(drone && AC){ drone.g.gain.setValueAtTime(0.0001, AC.currentTime); } }
+};
+
+/* =====================================================================
+   SENSOR DE INCLINACIÓN
+   z = gravedad en el eje que sale de la pantalla (m/s²)
+     ≈ 0   teléfono vertical en la frente (neutral)
+     ≈ +9.8 pantalla hacia el techo  → ACIERTO
+     ≈ -9.8 pantalla hacia el suelo  → PASAR
+   ===================================================================== */
+const THRESH = {alta:5.0, media:6.8, baja:8.2};
+const NEUTRAL = 3.8;
+let lastZ = null, nativeSensor = false, armed = false;
+
+window.__nativeZ = function(z){ nativeSensor = true; onZ(z); };   // llamado desde Android (MainActivity)
+window.addEventListener("devicemotion", e => {
+  if(nativeSensor) return;
+  const g = e.accelerationIncludingGravity; if(!g || g.z == null) return;
+  onZ(g.z);
+});
+
+function tiltOf(z){
+  const th = THRESH[S.sens] || THRESH.media;
+  if(z <= -th) return "down";
+  if(z >= th) return "up";
+  if(Math.abs(z) < NEUTRAL) return "neutral";
+  return "between";
+}
+let neutralSince = 0;
+function onZ(z){
+  lastZ = z;
+  const t = tiltOf(z);
+  if(screen === "settings") updateMeter(z, t);
+  if(screen === "ready"){
+    // Arranca solo cuando el teléfono lleva ~1.2 s vertical en la frente
+    if(t === "neutral"){ if(!neutralSince) neutralSince = performance.now(); else if(performance.now() - neutralSince > 1200){ neutralSince = 0; startCountdown(); } }
+    else neutralSince = 0;
+    return;
+  }
+  if(screen !== "play" || G.paused || G.locked) return;
+  if(!armed){ if(t === "neutral") armed = true; return; }
+  if(t === "up"){ armed = false; answer(true); }          // pantalla al techo  → ACIERTO
+  else if(t === "down"){ armed = false; answer(false); }  // pantalla al suelo → PASAR
+}
+function updateMeter(z, t){
+  const th = THRESH[S.sens] || THRESH.media;
+  const pct = 50 + (Math.max(-9.8, Math.min(9.8, z)) / 9.8) * 50;   // izq = suelo (pasar), der = techo (acierto)
+  $("zNeedle").style.left = "calc(" + pct + "% - 3px)";
+  const zone = (1 - th/9.8) * 50;
+  $("zd").style.width = zone + "%"; $("zu").style.width = zone + "%";
+  const st = $("sensorState");
+  st.textContent = t === "up" ? "✅ ACIERTO" : t === "down" ? "⏭ PASAR" : t === "neutral" ? "En la frente" : "…";
+  st.style.color = t === "up" ? "#7cf0b0" : t === "down" ? "#ffc28d" : "#fff";
+}
+
+/* =====================================================================
+   JUEGO
+   ===================================================================== */
+const G = {cat:null, queue:[], word:"", results:[], endAt:0, left:0, paused:false, locked:false, raf:0, lastBeat:null, pausedLeft:0};
+
+function chooseCategory(cat){
+  audio();                       // desbloquea el audio con el toque del usuario
+  G.cat = cat;
+  $("readyCat").textContent = cat.emoji + " " + cat.name;
+  $("readyHint").textContent = (lastZ !== null) ? "O simplemente colócate el teléfono en la frente y empieza solo." : "";
+  neutralSince = 0;
+  show("ready");
+}
+
+let countTimer = 0;
+function startCountdown(){
+  audio();
+  show("count");
+  let n = 3;
+  $("countNum").textContent = n; SND.count(); vibrate(40);
+  clearInterval(countTimer);
+  countTimer = setInterval(() => {
+    n--;
+    if(n > 0){ $("countNum").textContent = n; SND.count(); vibrate(40); }
+    else { clearInterval(countTimer); SND.go(); vibrate(120); startRound(); }
+  }, 900);
+}
+
+function startRound(){
+  G.queue = shuffle(G.cat.words);
+  G.results = []; G.paused = false; G.locked = false; G.lastBeat = null;
+  G.left = S.duration;
+  G.endAt = performance.now() + S.duration * 1000;
+  armed = (lastZ === null) || tiltOf(lastZ) === "neutral";
+  $("catName").textContent = G.cat.name;
+  $("play").classList.remove("tense");
+  $("play").classList.toggle("taps", !!S.taps);
+  updateScore();
+  show("play");
+  nextWord();
+  cancelAnimationFrame(G.raf);
+  G.raf = requestAnimationFrame(loop);
+}
+
+function nextWord(){
+  if(!G.queue.length) G.queue = shuffle(G.cat.words);   // si se acaban, se vuelven a mezclar
+  G.word = G.queue.pop();
+  const w = $("word"); w.textContent = G.word; fitWord();
+}
+function fitWord(){
+  const w = $("word"), box = $("wordBox");
+  let size = Math.min(window.innerHeight * 0.36, window.innerWidth * 0.17);
+  w.style.fontSize = size + "px";
+  let guard = 0;
+  while((w.scrollWidth > box.clientWidth * 0.94 || w.scrollHeight > box.clientHeight * 0.95) && size > 22 && guard++ < 80){
+    size -= 3; w.style.fontSize = size + "px";
+  }
+}
+window.addEventListener("resize", () => { if(screen === "play") fitWord(); });
+
+function answer(ok){
+  if(screen !== "play" || G.locked || G.paused) return;
+  G.locked = true;
+  G.results.push({w:G.word, ok});
+  updateScore();
+  if(ok){ SND.correct(); vibrate(60); } else { SND.pass(); vibrate([30,40,30]); }
+  const f = $("flash");
+  f.className = ok ? "ok" : "pass";
+  f.textContent = ok ? "¡CORRECTO!" : "PASO";
+  setTimeout(() => {
+    f.className = ""; f.textContent = "";
+    if(screen !== "play") return;
+    nextWord();
+    G.locked = false;
+  }, 750);
+}
+function updateScore(){ $("score").textContent = G.results.filter(r => r.ok).length + " ✓"; }
+
+function loop(){
+  if(screen !== "play") return;
+  if(!G.paused){
+    const left = (G.endAt - performance.now()) / 1000;
+    G.left = left;
+    $("timer").textContent = fmt(left);
+    if(left <= 15 && left > 0){
+      if(!$("play").classList.contains("tense")){
+        $("play").classList.add("tense");
+        if(S.suspense) SND.startDrone();
+      }
+      // Latido cada segundo; en los últimos 5 s, también tic cada medio segundo
+      const half = Math.ceil(left * 2);
+      if(G.lastBeat !== half){
+        G.lastBeat = half;
+        if(S.suspense){
+          if(half % 2 === 0) SND.beat(left);
+          else if(left <= 5) SND.tickFast(left);
+        }
+        if(half % 2 === 0 && left <= 5) vibrate(25);
+      }
+    }
+    if(left <= 0){ endRound(); return; }
+  }
+  G.raf = requestAnimationFrame(loop);
+}
+
+function endRound(){
+  cancelAnimationFrame(G.raf);
+  SND.stopDrone();
+  SND.end(); vibrate([200,80,200]);
+  $("play").classList.remove("tense");
+  const f = $("flash"); f.className = "end"; f.textContent = "¡TIEMPO!";
+  G.locked = true;
+  setTimeout(() => { f.className = ""; f.textContent = ""; showResults(); }, 1500);
+}
+
+function showResults(){
+  const ok = G.results.filter(r => r.ok).length;
+  $("resCat").textContent = G.cat.emoji + " " + G.cat.name;
+  $("finalScore").textContent = ok;
+  $("resSub").textContent = (ok === 1 ? "acierto" : "aciertos") + " · " + (G.results.length - ok) + " pasadas";
+  $("resWords").innerHTML = G.results.map(r => '<span class="chip ' + (r.ok ? "ok" : "pass") + '">' + (r.ok ? "✓ " : "") + esc(r.w) + "</span>").join("");
+  show("results");
+}
+
+function pauseGame(){
+  if(screen !== "play" || G.paused || G.locked && G.left <= 0) return;
+  G.paused = true; G.pausedLeft = (G.endAt - performance.now()) / 1000;
+  SND.stopDrone();
+  $("pauseLayer").classList.add("on");
+}
+function resumeGame(){
+  if(!G.paused) return;
+  G.paused = false;
+  G.endAt = performance.now() + G.pausedLeft * 1000;
+  $("pauseLayer").classList.remove("on");
+  armed = false;
+  if(G.pausedLeft <= 15 && S.suspense){ SND.startDrone(); }
+}
+function quitRound(){
+  $("pauseLayer").classList.remove("on");
+  G.paused = false; cancelAnimationFrame(G.raf); SND.stopDrone();
+  $("play").classList.remove("tense");
+  if(G.results.length) showResults(); else show("menu");
+}
+window.onAppPause = pauseGame;                     // llamado desde Android al salir de la app
+document.addEventListener("visibilitychange", () => { if(document.hidden) pauseGame(); });
+
+/* Botón "atrás" de Android: devuelve true si la app lo manejó */
+window.handleBack = function(){
+  if(screen === "play"){ if(G.paused) quitRound(); else pauseGame(); return true; }
+  if(screen === "count"){ clearInterval(countTimer); show("menu"); return true; }
+  if(screen === "settings" || screen === "ready" || screen === "results"){ if(screen === "settings") renderMenu(); show("menu"); return true; }
+  return false;
+};
+
+/* =====================================================================
+   MENÚ Y CONFIGURACIÓN
+   ===================================================================== */
+function renderMenu(){
+  const g = $("catGrid"); g.innerHTML = "";
+  allCategories().forEach(cat => {
+    const b = document.createElement("button");
+    b.className = "cat"; b.style.background = cat.color;
+    b.innerHTML = '<span class="em">' + esc(cat.emoji) + "</span>" + esc(cat.name) + "<small>" + cat.words.length + " palabras</small>";
+    b.onclick = () => chooseCategory(cat);
+    g.appendChild(b);
+  });
+}
+
+function renderSettings(){
+  $("dur").value = S.duration; $("durLbl").textContent = fmt(S.duration);
+  $("optSuspense").checked = S.suspense; $("optSounds").checked = S.sounds;
+  $("optVibe").checked = S.vibe; $("optTaps").checked = S.taps;
+  document.querySelectorAll("#sensSeg button").forEach(b => b.classList.toggle("sel", b.dataset.v === S.sens));
+  $("sensorState").textContent = lastZ === null ? "Sin datos del sensor" : "—";
+  if(lastZ !== null) updateMeter(lastZ, tiltOf(lastZ)); else updateMeter(0, "neutral");
+  const list = $("mineList"); list.innerHTML = "";
+  if(!S.custom.length) list.innerHTML = '<div class="hint">Aún no tienes categorías propias.</div>';
+  S.custom.forEach(c => {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = "<span>" + esc(c.emoji + " " + c.name) + ' <span class="hint">(' + c.words.length + " palabras)</span></span>";
+    const del = document.createElement("button"); del.className = "btn danger"; del.textContent = "Eliminar";
+    del.onclick = () => { if(confirm("¿Eliminar la categoría \"" + c.name + "\"?")){ S.custom = S.custom.filter(x => x.id !== c.id); saveSettings(); renderSettings(); } };
+    d.appendChild(del); list.appendChild(d);
+  });
+}
+
+$("btnSettings").onclick = () => { renderSettings(); show("settings"); };
+$("btnBack").onclick = () => { renderMenu(); show("menu"); };
+$("dur").oninput = e => { S.duration = +e.target.value; $("durLbl").textContent = fmt(S.duration); saveSettings(); };
+$("optSuspense").onchange = e => { S.suspense = e.target.checked; saveSettings(); if(S.suspense){ audio(); SND.beat(3); } };
+$("optSounds").onchange = e => { S.sounds = e.target.checked; saveSettings(); if(S.sounds) SND.correct(); };
+$("optVibe").onchange = e => { S.vibe = e.target.checked; saveSettings(); vibrate(80); };
+$("optTaps").onchange = e => { S.taps = e.target.checked; saveSettings(); };
+document.querySelectorAll("#sensSeg button").forEach(b => b.onclick = () => { S.sens = b.dataset.v; saveSettings(); renderSettings(); });
+
+$("btnAddCat").onclick = () => {
+  const name = $("newName").value.trim();
+  const words = [...new Set($("newWords").value.split(/[\n,;]+/).map(w => w.trim()).filter(Boolean))];
+  const msg = $("newMsg");
+  if(!name){ msg.textContent = "⚠️ Escribe el nombre de la categoría."; msg.style.color = "#ffb3c1"; return; }
+  if(words.length < 5){ msg.textContent = "⚠️ Necesita al menos 5 palabras (llevas " + words.length + ")."; msg.style.color = "#ffb3c1"; return; }
+  S.custom.push({id:"c" + Date.now(), name, emoji:"⭐", color:CUSTOM_COLORS[S.custom.length % CUSTOM_COLORS.length], words});
+  saveSettings();
+  $("newName").value = ""; $("newWords").value = "";
+  msg.textContent = "✅ Categoría \"" + name + "\" guardada con " + words.length + " palabras."; msg.style.color = "#7cf0b0";
+  renderSettings();
+};
+
+$("btnGo").onclick = startCountdown;
+$("btnReadyBack").onclick = () => show("menu");
+$("tapOk").onclick = () => { armed = false; answer(true); };
+$("tapPass").onclick = () => { armed = false; answer(false); };
+$("btnResume").onclick = resumeGame;
+$("btnQuit").onclick = quitRound;
+$("btnAgain").onclick = () => chooseCategory(G.cat);
+$("btnMenu").onclick = () => show("menu");
+
+renderMenu();
+</script>
+</body>
+</html>
